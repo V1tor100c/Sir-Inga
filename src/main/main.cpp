@@ -7,7 +7,7 @@
 #include "motor.h"
 #include "tela.h"
 
-#include <Adafruit_ILI9341.h>
+#include <TFT_eSPI.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
@@ -32,9 +32,7 @@ Botao botao(Config::PIN_BOTAO,
             Config::NIVEL_PRESSIONADO_BOTAO,
             Config::DEBOUNCE_MS);
 
-Adafruit_ILI9341 display(Config::PIN_TELA_CS,
-                         Config::PIN_TELA_DC,
-                         Config::PIN_TELA_RST);
+TFT_eSPI display;
 Tela tela(display);
 
 Fim fimSuperior(Config::PIN_FIM_SUPERIOR,

@@ -1,21 +1,36 @@
 #include "tela.h"
 
+#include <Arduino.h>
+
+#include "config.h"
+
 namespace {
 constexpr int16_t kLargura = 320;
 constexpr int16_t kAltura = 240;
-constexpr uint16_t kCorFundo = ILI9341_BLACK;
-constexpr uint16_t kCorTexto = ILI9341_WHITE;
-constexpr uint16_t kCorRealce = ILI9341_CYAN;
-constexpr uint16_t kCorAlerta = ILI9341_ORANGE;
-constexpr uint16_t kCorErro = ILI9341_RED;
-constexpr uint16_t kCorSucesso = ILI9341_GREEN;
+constexpr uint16_t kCorFundo = 0x0000;
+constexpr uint16_t kCorTexto = 0xFFFF;
+constexpr uint16_t kCorRealce = 0x07FF;
+constexpr uint16_t kCorAlerta = 0xFD20;
+constexpr uint16_t kCorErro = 0xF800;
+constexpr uint16_t kCorSucesso = 0x07E0;
+constexpr uint16_t kCorEscura = 0x7BEF;
+constexpr uint16_t kCorCianoEscuro = 0x03EF;
+constexpr uint16_t kCorAzul = 0x001F;
+constexpr uint16_t kCorVerdeEscuro = 0x03E0;
+constexpr uint16_t kCorVinho = 0x7800;
 }
 
-Tela::Tela(Adafruit_ILI9341& display) : display_(display) {}
+Tela::Tela(TFT_eSPI& display) : display_(display) {}
 
 void Tela::iniciar() {
-  display_.begin();
-  display_.setRotation(1);  // Landscape: 320 x 240 no ILI9341.
+  display_.init();
+  display_.setRotation(Config::ROTACAO_TELA);
+  if (display_.width() != kLargura || display_.height() != kAltura) {
+    Serial.printf("[tela] AVISO: rotacao %u resultou em %dx%d; layout espera 320x240\n",
+                  Config::ROTACAO_TELA,
+                  display_.width(),
+                  display_.height());
+  }
   display_.setTextWrap(true);
   display_.fillScreen(kCorFundo);
 }
@@ -27,7 +42,7 @@ void Tela::desenharBase(const char* titulo, uint16_t corCabecalho) {
   display_.setTextSize(2);
   display_.setCursor(12, 10);
   display_.print(titulo);
-  display_.drawFastHLine(0, kAltura - 24, kLargura, ILI9341_DARKGREY);
+  display_.drawFastHLine(0, kAltura - 24, kLargura, kCorEscura);
 }
 
 void Tela::desenharMensagem(const char* mensagem, uint16_t cor) {
@@ -47,7 +62,7 @@ void Tela::desenharVazao(float vazaoMlPorHora, int16_t y) {
 }
 
 void Tela::Inicio() {
-  desenharBase("SIR INGA", ILI9341_DARKCYAN);
+  desenharBase("SIR INGA", kCorCianoEscuro);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(2);
   display_.setCursor(24, 88);
@@ -58,7 +73,7 @@ void Tela::Inicio() {
 }
 
 void Tela::ConfiguracaoVazao(float vazaoMlPorHora) {
-  desenharBase("CONFIGURAR VAZAO", ILI9341_BLUE);
+  desenharBase("CONFIGURAR VAZAO", kCorAzul);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(2);
   display_.setCursor(18, 58);
@@ -74,7 +89,7 @@ void Tela::ConfiguracaoVazao(float vazaoMlPorHora) {
 }
 
 void Tela::ConfirmacaoVazao(float vazaoMlPorHora, bool confirmarSelecionado) {
-  desenharBase("CONFIRMAR VAZAO", ILI9341_BLUE);
+  desenharBase("CONFIRMAR VAZAO", kCorAzul);
   desenharVazao(vazaoMlPorHora, 72);
 
   display_.setTextSize(2);
@@ -87,7 +102,7 @@ void Tela::ConfirmacaoVazao(float vazaoMlPorHora, bool confirmarSelecionado) {
 }
 
 void Tela::ConfiguracaoTempo(uint8_t tempoMinutos) {
-  desenharBase("CONFIGURAR TEMPO", ILI9341_BLUE);
+  desenharBase("CONFIGURAR TEMPO", kCorAzul);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(2);
   display_.setCursor(18, 72);
@@ -105,7 +120,7 @@ void Tela::ConfiguracaoTempo(uint8_t tempoMinutos) {
 }
 
 void Tela::Confirmacao(float vazaoMlPorHora, uint8_t tempoMinutos) {
-  desenharBase("CONFIRMAR PARAMETROS", ILI9341_BLUE);
+  desenharBase("CONFIRMAR PARAMETROS", kCorAzul);
   desenharVazao(vazaoMlPorHora, 82);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(2);
@@ -119,7 +134,7 @@ void Tela::Confirmacao(float vazaoMlPorHora, uint8_t tempoMinutos) {
 }
 
 void Tela::ConfiguracaoValida(float vazaoMlPorHora, uint8_t tempoMinutos) {
-  desenharBase("CONFIGURACAO VALIDA", ILI9341_DARKGREEN);
+  desenharBase("CONFIGURACAO VALIDA", kCorVerdeEscuro);
   desenharVazao(vazaoMlPorHora, 76);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(2);
@@ -133,7 +148,7 @@ void Tela::ConfiguracaoValida(float vazaoMlPorHora, uint8_t tempoMinutos) {
 }
 
 void Tela::ConfiguracaoInvalida(const char* mensagem) {
-  desenharBase("CONFIGURACAO INVALIDA", ILI9341_MAROON);
+  desenharBase("CONFIGURACAO INVALIDA", kCorVinho);
   desenharMensagem(mensagem != nullptr ? mensagem : "Verifique os valores", kCorAlerta);
 }
 
@@ -141,7 +156,7 @@ void Tela::Execucao(float vazaoAlvoMlPorHora,
                     float vazaoEstimadaMlPorHora,
                     float rpmMedido,
                     uint8_t tempoRestanteMinutos) {
-  desenharBase("INFUSAO EM ANDAMENTO", ILI9341_DARKGREEN);
+  desenharBase("INFUSAO EM ANDAMENTO", kCorVerdeEscuro);
   desenharVazao(vazaoAlvoMlPorHora, 54);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(2);
@@ -165,7 +180,7 @@ void Tela::Execucao(float vazaoAlvoMlPorHora,
 
 
 void Tela::Falha(const char* mensagem) {
-  desenharBase("FALHA", ILI9341_MAROON);
+  desenharBase("FALHA", kCorVinho);
   desenharMensagem(mensagem != nullptr ? mensagem : "Verifique o sistema", kCorErro);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(1);
@@ -174,7 +189,7 @@ void Tela::Falha(const char* mensagem) {
 }
 
 void Tela::Obstrucao() {
-  desenharBase("OBSTRUCAO", ILI9341_MAROON);
+  desenharBase("OBSTRUCAO", kCorVinho);
   desenharMensagem("Verifique o caminho do fluido", kCorErro);
   display_.setTextColor(kCorTexto);
   display_.setTextSize(1);
@@ -183,6 +198,6 @@ void Tela::Obstrucao() {
 }
 
 void Tela::Concluido() {
-  desenharBase("CONCLUIDO", ILI9341_DARKGREEN);
+  desenharBase("CONCLUIDO", kCorVerdeEscuro);
   desenharMensagem("Operacao finalizada", kCorSucesso);
 }

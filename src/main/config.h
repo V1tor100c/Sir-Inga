@@ -29,6 +29,8 @@ constexpr uint8_t PIN_TELA_RST = 16;
 constexpr uint8_t PIN_TELA_SCK = 18;
 constexpr uint8_t PIN_TELA_MISO = 19;
 constexpr uint8_t PIN_TELA_MOSI = 23;
+// O layout da aplicacao e paisagem (320 x 240). Rotacao 0 no ILI9342 da placa.
+constexpr uint8_t ROTACAO_TELA = 0;
 
 // Driver DRV8825: STEP, DIR, nENBL e nFAULT.
 constexpr uint8_t PIN_STEP = 25;

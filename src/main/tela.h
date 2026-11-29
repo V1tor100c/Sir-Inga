@@ -1,13 +1,13 @@
 #pragma once
 
-#include <Adafruit_ILI9341.h>
+#include <TFT_eSPI.h>
 #include <stdint.h>
 
 // Camada de apresentacao. Recebe o driver configurado pelo codigo da placa
 // e desenha as telas da aplicacao sem controlar a maquina de estados.
 class Tela {
  public:
-  explicit Tela(Adafruit_ILI9341& display);
+  explicit Tela(TFT_eSPI& display);
 
   void iniciar();
 
@@ -28,7 +28,7 @@ class Tela {
   void Concluido();
 
  private:
-  Adafruit_ILI9341& display_;
+  TFT_eSPI& display_;
 
   void desenharBase(const char* titulo, uint16_t corCabecalho);
   void desenharMensagem(const char* mensagem, uint16_t cor);
