@@ -10,7 +10,7 @@ class Motor {
   bool iniciar();
 
   // A frequencia e expressa em pulsos STEP por segundo (passos/s).
-  bool definirVelocidade(uint32_t frequenciaPassosHz, bool sentidoHorario = true);
+  bool definirVelocidade(uint32_t frequenciaPassosHz, bool sentidoAvanco = true);
   void parar();
   bool falhaDriverAtiva() const;
   bool habilitado() const { return habilitado_; }

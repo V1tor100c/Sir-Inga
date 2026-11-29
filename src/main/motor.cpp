@@ -8,7 +8,7 @@ bool Motor::iniciar() {
   pinMode(Config::PIN_ENABLE_MOTOR_N, OUTPUT);
   pinMode(Config::PIN_FALHA_DRIVER_N, Config::MODO_FALHA_DRIVER);
   digitalWrite(Config::PIN_ENABLE_MOTOR_N, Config::NIVEL_MOTOR_DESABILITADO);
-  digitalWrite(Config::PIN_DIR, LOW);
+  digitalWrite(Config::PIN_DIR, Config::NIVEL_DIR_AVANCO);
 
   if (ledcSetup(Config::CANAL_MOTOR,
                 Config::FREQUENCIA_PASSO_MIN_HZ,
@@ -22,7 +22,7 @@ bool Motor::iniciar() {
   return true;
 }
 
-bool Motor::definirVelocidade(uint32_t frequenciaPassosHz, bool sentidoHorario) {
+bool Motor::definirVelocidade(uint32_t frequenciaPassosHz, bool sentidoAvanco) {
   if (!inicializado_ || frequenciaPassosHz == 0) {
     parar();
     return false;
@@ -33,7 +33,9 @@ bool Motor::definirVelocidade(uint32_t frequenciaPassosHz, bool sentidoHorario) 
       Config::FREQUENCIA_PASSO_MIN_HZ,
       Config::FREQUENCIA_PASSO_MAX_HZ);
 
-  digitalWrite(Config::PIN_DIR, sentidoHorario ? LOW : HIGH);
+  digitalWrite(Config::PIN_DIR,
+               sentidoAvanco ? Config::NIVEL_DIR_AVANCO
+                             : (Config::NIVEL_DIR_AVANCO == HIGH ? LOW : HIGH));
   if (frequenciaLimitada != frequenciaAtualHz_) {
     if (ledcChangeFrequency(Config::CANAL_MOTOR,
                             frequenciaLimitada,

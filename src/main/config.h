@@ -22,7 +22,7 @@ constexpr uint8_t MODO_FIM = INPUT;
 constexpr uint8_t NIVEL_ATIVO_FIM = LOW;
 constexpr uint32_t DEBOUNCE_MS_FIM = 30;
 
-// Display ILI9341 ligado ao barramento SPI VSPI padrao do ESP32.
+// Display ILI9342 da placa, ligado ao barramento SPI VSPI do ESP32.
 constexpr uint8_t PIN_TELA_CS = 5;
 constexpr uint8_t PIN_TELA_DC = 17;
 constexpr uint8_t PIN_TELA_RST = 16;
@@ -33,6 +33,8 @@ constexpr uint8_t PIN_TELA_MOSI = 23;
 // Driver DRV8825: STEP, DIR, nENBL e nFAULT.
 constexpr uint8_t PIN_STEP = 25;
 constexpr uint8_t PIN_DIR = 26;
+// Na placa validada, DIR alto empurra o embolo (sentido de avanco).
+constexpr uint8_t NIVEL_DIR_AVANCO = HIGH;
 constexpr uint8_t PIN_ENABLE_MOTOR_N = 27;
 constexpr uint8_t PIN_FALHA_DRIVER_N = 33;
 constexpr uint8_t NIVEL_MOTOR_HABILITADO = LOW;
@@ -51,10 +53,9 @@ constexpr uint32_t RAMPA_PASSO_HZ_POR_SEGUNDO = 1000;
 constexpr uint8_t PIN_ENCODER_EIXO_A = 14;
 constexpr uint8_t PIN_ENCODER_EIXO_B = 15;
 constexpr uint8_t PIN_ENCODER_EIXO_INDEX = 13;
-// Placeholder: confirmar quantas transicoes A/B a classe conta por volta.
-constexpr uint32_t TRANSICOES_ENCODER_POR_VOLTA = 4096;
-// Ajustar na bancada para que uma contagem positiva corresponda ao avanco do embolo.
-// Use +1 ou -1 conforme a orientacao eletrica/mecanica do encoder.
+// AS5040 validado: 256 pulsos/volta, contados em quadratura x4.
+constexpr uint32_t TRANSICOES_ENCODER_POR_VOLTA = 1024;
+// Com o decodificador x4 local e DIR alto para avanco, contagem positiva e avanco.
 constexpr int8_t SINAL_ENCODER_AVANCO = 1;
 
 // Controle e tarefas FreeRTOS. Valores iniciais para prototipo de bancada.
