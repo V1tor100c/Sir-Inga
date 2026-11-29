@@ -1,88 +1,57 @@
-# Sir Inga
+# Sir Inga — firmware de controle da bomba
 
-Firmware acadêmico para uma bomba de infusão automatizada. Este README descreve o fluxo que está implementado atualmente em `src/main/main.cpp`; estados e eventos ainda incompletos aparecem sinalizados no diagrama.
+Firmware de protótipo para ESP32-WROOM-32, DRV8825, AS5040, encoder EC11, dois fins de curso, buzzer e display ILI9342. A configuração de tela e a pinagem foram alinhadas à placa descrita em [sir_inga_PI1](https://github.com/SamuelCarneiroSilveira/sir_inga_PI1).
 
-## Fluxograma do programa atual
+## Compilar e gravar
 
-```mermaid
-flowchart TD
-    A([Inicialização]) --> B[setup: iniciar Serial, botão, tela e fins de curso]
-    B --> C[loop: chamar lerEventos]
-    C --> D[Ler evento do botão e dos dois fins de curso]
-    D --> E{Estado atual é Configuração ou Calculo<br/>e falhaDetectada está ativa?}
-    E -- Sim --> F[Definir estado Falha e encerrar esta atualização]
-    E -- Não --> G{Selecionar estado atual}
-    F --> Z[Esperar 10 ms]
+O ambiente principal é `esp32doit-devkit-v1`:
 
-    G -- Inicio --> I[Mostrar tela inicial]
-    I --> I1{Botão pressionado?}
-    I1 -- Sim --> I2[Definir estado Configuração]
-    I1 -- Não --> Z
-    I2 --> Z
-
-    G -- Configuração --> Q{Etapa da configuração}
-    Q -- Vazão --> V1[Chamar atualizarConfiguracaoVazao]
-    V1 --> V2[Esperar em while até pressionar o botão<br/>e ajustar variável local de vazão]
-    V2 --> V3[Executar lógica local de confirmação]
-    V3 --> V4[Voltar ao próximo ciclo ainda em Configuração]
-    V4 --> Z
-    Q -- Tempo --> T1[Chamar atualizarConfiguracaoTempo]
-    T1 --> T2[Esperar em while até pressionar o botão<br/>e ajustar variável local de tempo]
-    T2 --> T3[Executar lógica local de confirmação]
-    T3 --> T4[Não há transição definida para Validacao]
-    T4 --> Z
-
-    G -- Validacao --> VA1{Vazão × tempo < volumeSeginga?}
-    VA1 -- Sim --> VA2[Mostrar configuração válida]
-    VA2 --> VA3{Botão pressionado?}
-    VA3 -- Sim --> VA4[Definir estado Calculo]
-    VA3 -- Não --> Z
-    VA4 --> Z
-    VA1 -- Não --> X[Definir estado Invalido]
-    X --> Z
-
-    G -- Invalido --> N1[Mostrar mensagem de configuração inválida]
-    N1 --> N2{Botão pressionado?}
-    N2 -- Sim --> N3[Definir estado Configuração]
-    N2 -- Não --> Z
-    N3 --> Z
-
-    G -- Calculo --> K1{Volume da seringa >= vazão × tempo?}
-    K1 -- Sim --> K2[Calcular frequencia_motor]
-    K2 --> K3{Resultado maior que zero?}
-    K3 -- Sim --> K4[Definir estado Execucao]
-    K3 -- Não --> X
-    K4 --> Z
-    K1 -- Não --> X
-
-    G -- Execucao --> EX1{execucaoConcluida?}
-    EX1 -- Sim --> EX2[Definir estado Concluido]
-    EX1 -- Não --> Z
-    EX2 --> Z
-
-    G -- Falha --> F1{falhaReconhecida?}
-    F1 -- Sim --> F2[Definir estado Configuração]
-    F1 -- Não --> Z
-    F2 --> Z
-
-    G -- Obstrucao --> O[Case vazio: nenhuma ação implementada]
-    O --> Z
-    G -- Concluido --> C1[Estado terminal: nenhuma ação implementada]
-    C1 --> Z
-
-    Z --> C
+```sh
+pio run -e esp32doit-devkit-v1
+pio run -e esp32doit-devkit-v1 -t upload
+pio device monitor -b 115200
 ```
 
-## Observações sobre o fluxo
+O `platformio.ini` fixa PlatformIO Espressif32 6.10.0 e TFT_eSPI 2.5.43. A tela usa ILI9342, cores RGB invertidas conforme a placa, e SPI nos GPIO 18/19/23/5/17/16. A aplicação espera paisagem, 320 × 240; se a inicialização produzir outra dimensão, a serial mostra um aviso. Ajuste `Config::ROTACAO_TELA` se a orientação física exigir outra rotação que mantenha 320 × 240.
 
-- `lerEventos()` lê o botão e atualiza os dois fins de curso. Os eventos dos fins de curso são armazenados, mas ainda não provocam transição de estado.
-- As funções de configuração usam `while`, então bloqueiam a atualização normal da máquina enquanto esperam pelo botão.
-- No estado `Configuracao`, as variáveis locais de confirmação são reiniciadas a cada ciclo. A etapa de tempo ainda não leva o programa a `Validacao`.
-- `falhaDetectada`, `falhaReconhecida` e `execucaoConcluida` ainda não são preenchidos pela leitura de eventos. Por isso, os caminhos `Falha` e `Concluido` não são acionados pelos sensores atualmente.
-- `Estado::Obstrucao` existe, mas seu `case` está vazio.
-- O estado `Execucao` ainda não chama o motor; ele apenas verifica `execucaoConcluida`.
-- O cálculo chamado `calcular_intervalo_passo()` retorna atualmente uma frequência aproximada em passos por segundo, embora o nome sugira um intervalo entre passos.
+## Comportamento
 
-## Como atualizar o diagrama
+- O encoder EC11 ajusta vazão e duração; o botão avança entre as telas e inicia ou para a operação.
+- A interface verifica se o volume solicitado cabe na seringa e se a vazão corresponde à faixa configurada do motor.
+- O controle do motor roda em uma tarefa FreeRTOS separada. Ele gera pulsos STEP por LEDC, mede o eixo pelo AS5040 e aplica um controlador PI com rampa.
+- Fim de curso, falha do driver, sentido inesperado ou ausência de movimento param o motor e são mostrados como falha.
+- Durante a execução, a interface mostra vazão estimada, RPM e tempo restante.
 
-O diagrama está escrito em Mermaid. Ao mudar uma transição ou adicionar uma ação a um estado em `main.cpp`, atualize o fluxo correspondente aqui também. O Mermaid pode ser visualizado em editores que oferecem suporte a diagramas Mermaid, incluindo a visualização do README no GitHub.
+## Pinos e polaridades da placa
+
+| Função | GPIO | Ativo / observação |
+| --- | ---: | --- |
+| STEP / DIR / nENBL / nFAULT | 25 / 26 / 27 / 33 | nENBL baixo habilita; nFAULT baixo indica falha; DIR alto avança o êmbolo |
+| AS5040 A / B / Index | 14 / 15 / 13 | quadratura x4; 1024 contagens por volta |
+| EC11 A / B / botão | 22 / 21 / 36 | botão baixo; GPIO36 precisa do pull-up externo da placa |
+| Fim superior / inferior | 34 / 39 | ativos em baixo, com pull-up externo |
+| Buzzer / LEDs | 32 / 4 / 2 | buzzer e LEDs ativos em alto |
+| TFT SPI CS / DC / RST / SCK / MISO / MOSI | 5 / 17 / 16 / 18 / 19 / 23 | controlador ILI9342 |
+
+O projeto da placa informa fonte de 12 V para o DRV8825, microstepping 1/16 e VREF de 0,37 V. Confirme alimentação, jumpers e corrente no hardware antes de acionar o motor.
+
+## Calibração mecânica pendente
+
+Os valores abaixo ainda são placeholders em `src/main/config.h`, não foram fornecidos pelo repositório da eletrônica e precisam ser medidos para a seringa e o mecanismo que serão usados:
+
+- `volume_seringa_ml` (atualmente 10 mL);
+- `area_seringa_mm2` (atualmente 80 mm²);
+- `fuso_avanco_mm_por_volta` (atualmente 1 mm/volta, valor indicado para a placa);
+- limites de vazão e duração.
+
+O cálculo do volume e da vazão depende desses parâmetros. Não trate os valores de exemplo como calibrados. A direção de avanço está configurada como DIR alto, conforme medição da placa; `SINAL_ENCODER_AVANCO` está em +1 com o decodificador x4 deste firmware. Confirme que, ao mover o êmbolo para baixo, as contagens do encoder aumentam antes de fechar o ensaio de bancada.
+
+## Primeiro ensaio de bancada
+
+1. Com o motor desabilitado, confira a orientação da tela e a navegação pelo botão/encoder; valide a continuidade dos fins de curso com multímetro.
+2. Confira nFAULT e a alimentação do DRV8825; a placa requer VM de 12 V.
+3. Com o conjunto mecânico sem fluido e em posição segura, faça uma execução curta e confirme que DIR alto empurra o êmbolo e que o encoder aumenta no mesmo sentido.
+4. Acione cada fim de curso manualmente durante o movimento e confirme a parada/falha.
+5. Meça a área efetiva da seringa e valide vazão e volume antes de usar os parâmetros de produção.
+
+O build foi verificado no ambiente principal. A tela, direção, calibração, parada física e vazão ainda precisam de validação na placa real.
