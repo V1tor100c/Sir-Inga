@@ -1,5 +1,7 @@
 #include "botao.h"
 
+Botao *Botao::instancia_ = nullptr;
+
 Botao::Botao(uint8_t pino,
              uint8_t pino_encoderA,
              uint8_t pino_encoderB,
@@ -24,7 +26,13 @@ void Botao::iniciar() {
   instanteUltimaMudanca_ = millis();
   iniciado_ = true;
 
-  estadoAnterior_Encoder = lerEncoder();
+  instancia_ = this;
+  estadoAnteriorEncoder_ = static_cast<uint8_t>(lerEncoder());
+  transicoesEncoder_ = 0;
+  attachInterrupt(digitalPinToInterrupt(pino_encoderA_), interrupcaoEncoder,
+                  CHANGE);
+  attachInterrupt(digitalPinToInterrupt(pino_encoderB_), interrupcaoEncoder,
+                  CHANGE);
 }
 
 EventoBotao Botao::atualizar(uint32_t agoraMs) {
@@ -61,26 +69,52 @@ int Botao::lerEncoder(){
   return (A << 1) | B;
 }
 
-EventoBotao Botao::lerRotacao(){
-  static const int8_t tabelaTransicoes[16] = {
-      0, 1, -1, 0,
-      -1, 0, 0, 1,
-      1, 0, 0, -1,
-      0, -1, 1, 0};
-
-  estadoAtual_Encoder = lerEncoder();
-  const uint8_t indice = (estadoAnterior_Encoder << 2) | estadoAtual_Encoder;
-  transicoesEncoder_ += tabelaTransicoes[indice];
-  estadoAnterior_Encoder = estadoAtual_Encoder;
-
-  if (transicoesEncoder_ >= 4) {
-    transicoesEncoder_ = 0;
-    return EventoBotao::Horario;
+void IRAM_ATTR Botao::interrupcaoEncoder() {
+  if (instancia_ != nullptr) {
+    instancia_->atualizarEncoder();
   }
-  if (transicoesEncoder_ <= -4) {
-    transicoesEncoder_ = 0;
-    return EventoBotao::AntiHorario;
+}
+
+void IRAM_ATTR Botao::atualizarEncoder() {
+  portENTER_CRITICAL_ISR(&muxEncoder_);
+
+  const uint8_t estadoAtual = static_cast<uint8_t>(
+      (digitalRead(pino_encoderA_) << 1) | digitalRead(pino_encoderB_));
+  const uint8_t estadoAnterior = estadoAnteriorEncoder_;
+  const uint8_t mudancas = estadoAnterior ^ estadoAtual;
+
+  // O EC11 usa quadratura: cada transicao valida muda apenas A ou B.
+  // O sentido depende do estado do outro canal no instante da transicao.
+  if (mudancas == 0b10) {
+    const int8_t sentidoCanalA = (estadoAnterior & 0b01) != 0 ? 1 : -1;
+    const int8_t sentidoTransicaoA = (estadoAtual & 0b10) != 0 ? 1 : -1;
+    transicoesEncoder_ += sentidoCanalA * sentidoTransicaoA;
+  } else if (mudancas == 0b01) {
+    const int8_t sentidoCanalB = (estadoAnterior & 0b10) != 0 ? -1 : 1;
+    const int8_t sentidoTransicaoB = (estadoAtual & 0b01) != 0 ? 1 : -1;
+    transicoesEncoder_ += sentidoCanalB * sentidoTransicaoB;
   }
 
-  return EventoBotao::SemGirar;
+  // Se os dois bits mudarem juntos, a transicao e invalida e e descartada.
+  estadoAnteriorEncoder_ = estadoAtual;
+  portEXIT_CRITICAL_ISR(&muxEncoder_);
+}
+
+EventoBotao Botao::lerRotacao() {
+  // Mantem os eventos acumulados durante desenho da tela ou outras pausas.
+  // Um clique completo do EC11 corresponde a quatro transicoes quadratura.
+  constexpr int32_t transicoesPorClique = 4;
+  EventoBotao evento = EventoBotao::SemGirar;
+
+  portENTER_CRITICAL(&muxEncoder_);
+  if (transicoesEncoder_ >= transicoesPorClique) {
+    transicoesEncoder_ -= transicoesPorClique;
+    evento = EventoBotao::Horario;
+  } else if (transicoesEncoder_ <= -transicoesPorClique) {
+    transicoesEncoder_ += transicoesPorClique;
+    evento = EventoBotao::AntiHorario;
+  }
+  portEXIT_CRITICAL(&muxEncoder_);
+
+  return evento;
 }

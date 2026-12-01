@@ -63,10 +63,16 @@ constexpr int8_t SINAL_ENCODER_AVANCO = 1;
 // Controle e tarefas FreeRTOS. Valores iniciais para prototipo de bancada.
 constexpr uint32_t PERIODO_TAREFA_CONTROLE_MS = 10;
 constexpr uint32_t PERIODO_MEDICAO_VELOCIDADE_MS = 100;
+// A media de 1 s reduz a variacao causada por poucos pulsos do encoder em
+// velocidades baixas; o controlador continua atualizando a cada 100 ms.
+constexpr uint32_t JANELA_MEDIA_VELOCIDADE_MS = 1000;
+constexpr uint32_t AMOSTRAS_MEDIA_VELOCIDADE =
+    (JANELA_MEDIA_VELOCIDADE_MS + PERIODO_MEDICAO_VELOCIDADE_MS - 1) /
+    PERIODO_MEDICAO_VELOCIDADE_MS;
 constexpr uint32_t TEMPO_MAXIMO_PARTIDA_MS = 3000;
 constexpr uint32_t TEMPO_MAXIMO_SEM_MOVIMENTO_MS = 1000;
-constexpr float GANHO_PI_KP = 40.0f; // Hz por RPM de erro; precisa ser ajustado
-constexpr float GANHO_PI_KI = 20.0f; // Hz por (RPM*s) de erro; precisa ser ajustado
+constexpr float GANHO_PI_KP = 10.0f; // valores iniciais conservadores de bancada
+constexpr float GANHO_PI_KI = 2.0f;  // ainda precisam de ajuste experimental
 
 // Sinalizacao.
 constexpr uint8_t PIN_BUZZER = 32;

@@ -79,6 +79,12 @@ class ControleMotor {
   uint32_t instanteUltimoMovimentoMs_ = 0;
   uint32_t acumuladoMedicaoMs_ = 0;
   int32_t contagemAnterior_ = 0;
+  int32_t historicoContagens_[Config::AMOSTRAS_MEDIA_VELOCIDADE] = {};
+  uint32_t historicoIntervalosMs_[Config::AMOSTRAS_MEDIA_VELOCIDADE] = {};
+  uint32_t indiceHistoricoVelocidade_ = 0;
+  uint32_t quantidadeAmostrasVelocidade_ = 0;
+  int32_t somaContagensVelocidade_ = 0;
+  uint32_t somaIntervalosVelocidadeMs_ = 0;
   bool movimentoDetectado_ = false;
   uint32_t frequenciaComandadaHz_ = 0;
 

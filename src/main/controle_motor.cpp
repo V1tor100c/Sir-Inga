@@ -123,6 +123,14 @@ void ControleMotor::processarComando(const ComandoMotor &comando,
     instanteUltimoMovimentoMs_ = agoraMs;
     acumuladoMedicaoMs_ = 0;
     contagemAnterior_ = encoder_.lerContagem();
+    indiceHistoricoVelocidade_ = 0;
+    quantidadeAmostrasVelocidade_ = 0;
+    somaContagensVelocidade_ = 0;
+    somaIntervalosVelocidadeMs_ = 0;
+    for (uint32_t i = 0; i < Config::AMOSTRAS_MEDIA_VELOCIDADE; ++i) {
+      historicoContagens_[i] = 0;
+      historicoIntervalosMs_[i] = 0;
+    }
     movimentoDetectado_ = false;
     fimDeCursoInterrompeu_ = false;
 
@@ -209,6 +217,7 @@ void ControleMotor::executar() {
     if (estado_.executando &&
         acumuladoMedicaoMs_ >= Config::PERIODO_MEDICAO_VELOCIDADE_MS) {
       const float dtSegundos = acumuladoMedicaoMs_ / 1000.0f;
+      const uint32_t intervaloAmostraMs = acumuladoMedicaoMs_;
       acumuladoMedicaoMs_ = 0;
 
       const int32_t contagemAtual = encoder_.lerContagem();
@@ -216,16 +225,36 @@ void ControleMotor::executar() {
       contagemAnterior_ = contagemAtual;
       estado_.contagemEncoder = contagemAtual;
 
-      const float contagensNoSentidoAvanco =
-          static_cast<float>(diferencaContagem) * Config::SINAL_ENCODER_AVANCO;
-      const float rpmMedido = contagensNoSentidoAvanco * 60.0f /
-                              (Config::TRANSICOES_ENCODER_POR_VOLTA * dtSegundos);
+      const int32_t contagensNoSentidoAvanco =
+          diferencaContagem * Config::SINAL_ENCODER_AVANCO;
+
+      // Guarda as transicoes recentes numa janela deslizante. Com uma janela
+      // de 1 s, a leitura nao alterna tanto entre 0 e 1 pulso a cada 100 ms.
+      const uint32_t indice = indiceHistoricoVelocidade_;
+      if (quantidadeAmostrasVelocidade_ == Config::AMOSTRAS_MEDIA_VELOCIDADE) {
+        somaContagensVelocidade_ -= historicoContagens_[indice];
+        somaIntervalosVelocidadeMs_ -= historicoIntervalosMs_[indice];
+      } else {
+        ++quantidadeAmostrasVelocidade_;
+      }
+      historicoContagens_[indice] = contagensNoSentidoAvanco;
+      historicoIntervalosMs_[indice] = intervaloAmostraMs;
+      somaContagensVelocidade_ += contagensNoSentidoAvanco;
+      somaIntervalosVelocidadeMs_ += intervaloAmostraMs;
+      indiceHistoricoVelocidade_ =
+          (indice + 1) % Config::AMOSTRAS_MEDIA_VELOCIDADE;
+
+      const float janelaSegundos = somaIntervalosVelocidadeMs_ / 1000.0f;
+      const float rpmMedido = janelaSegundos > 0.0f
+          ? static_cast<float>(somaContagensVelocidade_) * 60.0f /
+                (Config::TRANSICOES_ENCODER_POR_VOLTA * janelaSegundos)
+          : 0.0f;
       estado_.rpmMedido = rpmMedido;
       estado_.vazaoEstimadaMlPorHora = calcularVazaoEstimada(rpmMedido);
 
-      if (contagensNoSentidoAvanco < 0.0f) {
+      if (contagensNoSentidoAvanco < 0) {
         registrarFalha(FalhaMotor::SentidoIncorreto);
-      } else if (contagensNoSentidoAvanco > 0.0f) {
+      } else if (contagensNoSentidoAvanco > 0) {
         movimentoDetectado_ = true;
         instanteUltimoMovimentoMs_ = agoraMs;
       }

@@ -62,9 +62,11 @@ void IRAM_ATTR EncoderEixo::atualizarContagem() {
     // Uma mudanca valida altera apenas A ou B. A sequencia Gray determina
     // o sentido; mudancas simultaneas geralmente indicam uma leitura perdida.
     if (aAnterior != aAtual && bAnterior == bAtual) {
-      contagem_ += (aAnterior != bAnterior) ? 1 : -1;
+      // Mantem a mesma polaridade do decodificador validado em
+      // src/devices/encoder/main.cpp.
+      contagem_ += (aAnterior != bAnterior) ? -1 : 1;
     } else if (bAnterior != bAtual && aAnterior == aAtual) {
-      contagem_ += (aAnterior == bAnterior) ? 1 : -1;
+      contagem_ += (aAnterior == bAnterior) ? -1 : 1;
     }
   }
 
