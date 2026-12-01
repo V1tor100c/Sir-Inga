@@ -16,8 +16,8 @@ constexpr uint8_t NIVEL_PRESSIONADO_BOTAO = LOW;
 constexpr uint32_t DEBOUNCE_MS = 30;
 
 // Fins de curso ENDSTOP1 e ENDSTOP2. Entradas externas com pull-up.
-constexpr uint8_t PIN_FIM_SUPERIOR = 39;
-constexpr uint8_t PIN_FIM_INFERIOR = 34;
+constexpr uint8_t PIN_FIM_SUPERIOR = 34;
+constexpr uint8_t PIN_FIM_INFERIOR = 39;
 constexpr uint8_t MODO_FIM = INPUT;
 constexpr uint8_t NIVEL_ATIVO_FIM = LOW;
 constexpr uint32_t DEBOUNCE_MS_FIM = 30;
@@ -73,10 +73,9 @@ constexpr uint8_t PIN_BUZZER = 32;
 constexpr uint8_t PIN_LED_STATUS_1 = 4;
 constexpr uint8_t PIN_LED_STATUS_2 = 2;
 
-// PLACEHOLDERS MECANICOS: valores ficticios para estruturar o firmware.
-// Substituir e calibrar quando seringa, fuso, microstepping e encoder forem definidos.
-constexpr float volume_seringa_ml = 10.0f;
-constexpr float area_seringa_mm2 = 80.0f;
+// Valores mecanicos confirmados pelo usuario para a seringa e o fuso atuais.
+constexpr float volume_seringa_ml = 5.0f;
+constexpr float area_seringa_mm2 = 113.1f;
 constexpr float fuso_avanco_mm_por_volta = 1.0f;
 constexpr uint16_t passos_por_volta_motor = 200;
 constexpr uint16_t microsteps = 16;
@@ -87,6 +86,6 @@ constexpr float limiteSuperiorVazao = 750.0f;
 constexpr uint8_t limiteInferiorTempoMin = 1;
 constexpr uint8_t limiteSuperiorTempoMin = 60;
 
-// Ganhos e geometria acima sao placeholders de software, nao valores calibrados.
+// Os limites de vazao e ganhos PI ainda precisam de validacao na bancada.
 
 } // namespace Config

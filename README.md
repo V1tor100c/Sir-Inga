@@ -14,6 +14,30 @@ pio device monitor -b 115200
 
 O `platformio.ini` fixa PlatformIO Espressif32 6.10.0 e TFT_eSPI 2.5.43. A tela usa ILI9342, cores RGB invertidas conforme a placa, e SPI nos GPIO 18/19/23/5/17/16. A aplicação espera paisagem, 320 × 240; se a inicialização produzir outra dimensão, a serial mostra um aviso. Ajuste `Config::ROTACAO_TELA` se a orientação física exigir outra rotação que mantenha 320 × 240.
 
+## Testes isolados dos componentes
+
+Cada teste tem seu próprio environment; grave apenas o teste do componente que deseja verificar. Todos usam Serial Monitor a 115200 baud.
+
+| Environment | O que testa |
+| --- | --- |
+| `Devices-MOTOR` | Uma volta no sentido de avanço e uma no de retorno; monitora nFAULT e para diante do fim de curso no sentido do movimento. |
+| `Devices-ENCODER` | Leitura passiva do AS5040; gire o eixo à mão e confira aproximadamente 1024 contagens por volta e pulsos de Index. |
+| `Devices-FIM` | Leitura com debounce dos fins superior e inferior, com motor desabilitado. |
+| `Devices-TELA` | Diagnóstico SPI, dimensões e ciclo RGB na orientação paisagem 320 × 240. |
+| `Devices-BOTOES` | Rotação e botão do EC11, LEDs de direção e bipes curto/longo. |
+| `Devices-BUZZER` | Sequência de bipes do buzzer ativo. |
+| `Devices-LEDS` | Pisca alternado dos dois LEDs de status. |
+
+Exemplo de compilação e gravação do teste dos fins de curso:
+
+```sh
+pio run -e Devices-FIM
+pio run -e Devices-FIM -t upload
+pio device monitor -b 115200
+```
+
+`pio run` compila todos os environments, inclusive o firmware principal. O teste `Devices-MOTOR` movimenta o eixo; deixe o mecanismo em posição segura e mantenha atenção aos fins de curso.
+
 ## Comportamento
 
 - O encoder EC11 ajusta vazão e duração; o botão avança entre as telas e inicia ou para a operação.
@@ -37,14 +61,13 @@ O projeto da placa informa fonte de 12 V para o DRV8825, microstepping 1/16 e VR
 
 ## Calibração mecânica pendente
 
-Os valores abaixo ainda são placeholders em `src/main/config.h`, não foram fornecidos pelo repositório da eletrônica e precisam ser medidos para a seringa e o mecanismo que serão usados:
+Os valores geométricos atuais em `src/main/config.h` foram marcados como confirmados para esta montagem:
 
-- `volume_seringa_ml` (atualmente 10 mL);
-- `area_seringa_mm2` (atualmente 80 mm²);
-- `fuso_avanco_mm_por_volta` (atualmente 1 mm/volta, valor indicado para a placa);
-- limites de vazão e duração.
+- `volume_seringa_ml` = 5 mL;
+- `area_seringa_mm2` = 113,1 mm²;
+- `fuso_avanco_mm_por_volta` = 1 mm/volta.
 
-O cálculo do volume e da vazão depende desses parâmetros. Não trate os valores de exemplo como calibrados. A direção de avanço está configurada como DIR alto, conforme medição da placa; `SINAL_ENCODER_AVANCO` está em +1 com o decodificador x4 deste firmware. Confirme que, ao mover o êmbolo para baixo, as contagens do encoder aumentam antes de fechar o ensaio de bancada.
+O cálculo do volume e da vazão depende desses parâmetros. Os limites de vazão/duração e os ganhos PI ainda precisam de validação na bancada. A direção de avanço está configurada como DIR alto, conforme medição da placa; `SINAL_ENCODER_AVANCO` está em +1 com o decodificador x4 deste firmware. Confirme que, ao mover o êmbolo para baixo, as contagens do encoder aumentam antes de fechar o ensaio de bancada.
 
 ## Primeiro ensaio de bancada
 
