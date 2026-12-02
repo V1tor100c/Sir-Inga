@@ -273,6 +273,9 @@ void tarefaInterface(void *) {
         ComandoMotor comando;
         comando.tipo = TipoComandoMotor::ReconhecerFalha;
         enviarComando(comando);
+        if(pressionado) {
+          estado = EstadoInterface::Inicio;
+        }
       }
       break;
 

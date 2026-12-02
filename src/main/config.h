@@ -71,8 +71,8 @@ constexpr uint32_t AMOSTRAS_MEDIA_VELOCIDADE =
     PERIODO_MEDICAO_VELOCIDADE_MS;
 constexpr uint32_t TEMPO_MAXIMO_PARTIDA_MS = 3000;
 constexpr uint32_t TEMPO_MAXIMO_SEM_MOVIMENTO_MS = 1000;
-constexpr float GANHO_PI_KP = 10.0f; // valores iniciais conservadores de bancada
-constexpr float GANHO_PI_KI = 2.0f;  // ainda precisam de ajuste experimental
+constexpr float GANHO_PI_KP = 3.0f; // valores iniciais conservadores de bancada 9
+constexpr float GANHO_PI_KI = 0.05f;  // ainda precisam de ajuste experimental
 
 // Sinalizacao.
 constexpr uint8_t PIN_BUZZER = 32;
@@ -80,14 +80,14 @@ constexpr uint8_t PIN_LED_STATUS_1 = 4;
 constexpr uint8_t PIN_LED_STATUS_2 = 2;
 
 // Valores mecanicos confirmados pelo usuario para a seringa e o fuso atuais.
-constexpr float volume_seringa_ml = 5.0f;
+constexpr float volume_seringa_ml = 55.0f;
 constexpr float area_seringa_mm2 = 113.1f;
 constexpr float fuso_avanco_mm_por_volta = 1.0f;
 constexpr uint16_t passos_por_volta_motor = 200;
 constexpr uint16_t microsteps = 16;
 
 // Interface: vazao em mL/h e duracao em minutos.
-constexpr float limiteInferiorVazao = 2.0f;
+constexpr float limiteInferiorVazao = 1.0f;
 constexpr float limiteSuperiorVazao = 750.0f;
 constexpr uint8_t limiteInferiorTempoMin = 1;
 constexpr uint8_t limiteSuperiorTempoMin = 60;
