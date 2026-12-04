@@ -134,6 +134,16 @@ void desenharEstado(EstadoInterface estado,
   }
 }
 
+
+void motorInicial(){
+  motorInicial();
+
+}
+
+void resetInicio(){
+
+}
+
 void tarefaInterface(void *) {
   EstadoInterface estado = EstadoInterface::Inicio;
   EstadoControleMotor estadoMotor;
@@ -187,6 +197,7 @@ void tarefaInterface(void *) {
 
     switch (estado) {
     case EstadoInterface::Inicio:
+      resetInicio();
       if (pressionado) {
         vazaoSetadaMlPorHora = Config::limiteInferiorVazao;
         estado = EstadoInterface::ConfigurarVazao;
